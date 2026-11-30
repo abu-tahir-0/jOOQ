@@ -3053,6 +3053,11 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
         final void set0(BindingSetStatementContext<U> ctx, Date value) throws SQLException {
             switch (ctx.family()) {
 
+                // [#20606] H2's java.sql.Date conversion uses the Julian calendar before 1582-10-15
+                case H2:
+                    ctx.statement().setObject(ctx.index(), value.toLocalDate());
+                    break;
+
                 // DuckDB doesn't support setDate() yet: https://github.com/duckdb/duckdb/discussions/7207
                 case DUCKDB:
 
@@ -3095,6 +3100,12 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
         final Date get0(BindingGetResultSetContext<U> ctx) throws SQLException {
             switch (ctx.family()) {
 
+                // [#20606] H2's java.sql.Date conversion uses the Julian calendar before 1582-10-15
+                case H2: {
+                    LocalDate date = ctx.resultSet().getObject(ctx.index(), LocalDate.class);
+                    return date == null ? null : Date.valueOf(date);
+                }
+
                 // SQLite's type affinity needs special care...
                 case SQLITE: {
                     String date = ctx.resultSet().getString(ctx.index());
@@ -3117,6 +3128,12 @@ public class DefaultBinding<T, U> implements Binding<T, U> {
         @Override
         final Date get0(BindingGetStatementContext<U> ctx) throws SQLException {
             switch (ctx.family()) {
+
+                // [#20606] H2's java.sql.Date conversion uses the Julian calendar before 1582-10-15
+                case H2: {
+                    LocalDate date = ctx.statement().getObject(ctx.index(), LocalDate.class);
+                    return date == null ? null : Date.valueOf(date);
+                }
 
 
 
